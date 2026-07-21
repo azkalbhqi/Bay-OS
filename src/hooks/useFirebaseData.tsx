@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from "
 import { db } from "../lib/firebase";
 import { ref, onValue } from "firebase/database";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import { ALL_ZONES, BUILDINGS } from "../data/buildings";
 
 export interface FirebaseDataContextType {
   zones: any;
@@ -20,7 +21,8 @@ export interface FirebaseDataContextType {
 
 const FirebaseDataContext = createContext<FirebaseDataContextType | undefined>(undefined);
 
-const ZONES_LIST = ["zoneA", "zoneB", "zoneC", "zoneD", "zoneE"];
+// All 14 zones across 3 buildings — derived from BUILDINGS config
+const ZONES_LIST = ALL_ZONES;
 
 export function FirebaseDataProvider({ children }: { children: React.ReactNode }) {
   const [zones, setZones] = useState<any>(null);
@@ -32,12 +34,10 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Authenticate first, then subscribe to database nodes to avoid PERMISSION_DENIED races
   useEffect(() => {
     const authInstance = getAuth();
     let dbCleanup: (() => void) | null = null;
 
-    // Trigger anonymous sign in on the client side
     if (typeof window !== "undefined") {
       signInAnonymously(authInstance).catch((err) => {
         console.error("Anonymous authentication failed:", err);
@@ -60,7 +60,6 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
       const staffRef = ref(db, "staff");
       const leaderboardRef = ref(db, "leaderboard");
 
-      // Root subscribers
       const unsubZones = onValue(zonesRef, (snapshot) => {
         setZones(snapshot.val());
       }, (err) => console.warn("Zones subscription failed:", err.message));
@@ -81,15 +80,22 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
         setLeaderboard(snapshot.val());
       }, (err) => console.warn("Leaderboard subscription failed:", err.message));
 
-      // Dynamic per-zone subscribers for sensor logs
-      const unsubSensors = ZONES_LIST.map((zoneId) => {
-        const zoneLogRef = ref(db, `logs/sensors/${zoneId}`);
-        return onValue(zoneLogRef, (snapshot) => {
-          setSensorLogs((prev: any) => ({
-            ...prev,
-            [zoneId]: snapshot.val(),
-          }));
-        }, (err) => console.warn(`Sensors subscription failed for ${zoneId}:`, err.message));
+      // New nested sensor log path: logs/sensors/{buildingId}/{floorKey}/{zoneId}
+      // Subscribe per building → floor → zone
+      const unsubSensors: (() => void)[] = [];
+      BUILDINGS.forEach((building) => {
+        building.floors.forEach((floor) => {
+          floor.zones.forEach((zoneId) => {
+            const zoneLogRef = ref(db, `logs/sensors/${building.id}/${floor.floorKey}/${zoneId}`);
+            const unsub = onValue(zoneLogRef, (snapshot) => {
+              setSensorLogs((prev: any) => ({
+                ...prev,
+                [zoneId]: snapshot.val(),
+              }));
+            }, (err) => console.warn(`Sensors subscription failed for ${zoneId}:`, err.message));
+            unsubSensors.push(unsub);
+          });
+        });
       });
 
       dbCleanup = () => {
@@ -109,26 +115,25 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
     };
   }, []);
 
-  // Update loading state once main data nodes are received
   useEffect(() => {
     if (zones && staff && devices) {
       setLoading(false);
     }
   }, [zones, staff, devices]);
 
-  // Derived current simulated day & hour
+  // Derived current simulated day & hour from staff lastSeen
   const { currentDs, currentHhmm } = useMemo(() => {
-    if (!staff) return { currentDs: "2026-07-17", currentHhmm: "00:00" };
+    if (!staff) return { currentDs: "2026-07-21", currentHhmm: "00:00" };
     const firstStaffId = Object.keys(staff)[0];
     const lastSeen = staff[firstStaffId]?.status?.lastSeen;
     if (lastSeen) {
       const parts = lastSeen.split(" ");
       return { currentDs: parts[0], currentHhmm: parts[1] };
     }
-    return { currentDs: "2026-07-17", currentHhmm: "00:00" };
+    return { currentDs: "2026-07-21", currentHhmm: "00:00" };
   }, [staff]);
 
-  // Derived latest date from sensor logs
+  // Latest date that has sensor logs
   const latestDateWithLogs = useMemo(() => {
     if (!sensorLogs || Object.keys(sensorLogs).length === 0) return null;
     let allDates: string[] = [];
@@ -142,18 +147,18 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
     return sortedDates[sortedDates.length - 1] || null;
   }, [sensorLogs]);
 
-  // Derived list of all unique dates available across logs and consumption
+  // All unique dates available from logs + consumption
   const availableDates = useMemo(() => {
     const datesSet = new Set<string>();
-    
+
     if (consumption) {
-      Object.keys(consumption).forEach(d => datesSet.add(d));
+      Object.keys(consumption).forEach((d) => datesSet.add(d));
     }
-    
+
     if (sensorLogs) {
       Object.values(sensorLogs).forEach((zoneDates: any) => {
         if (zoneDates) {
-          Object.keys(zoneDates).forEach(d => datesSet.add(d));
+          Object.keys(zoneDates).forEach((d) => datesSet.add(d));
         }
       });
     }
@@ -162,33 +167,23 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
     return Array.from(datesSet).sort().reverse();
   }, [consumption, sensorLogs, currentDs]);
 
-  const val = useMemo(() => ({
-    zones,
-    devices,
-    consumption,
-    staff,
-    leaderboard,
-    sensorLogs,
-    loading,
-    authError,
-    currentDs,
-    currentHhmm,
-    latestDateWithLogs,
-    availableDates
-  }), [
-    zones,
-    devices,
-    consumption,
-    staff,
-    leaderboard,
-    sensorLogs,
-    loading,
-    authError,
-    currentDs,
-    currentHhmm,
-    latestDateWithLogs,
-    availableDates
-  ]);
+  const val = useMemo(
+    () => ({
+      zones,
+      devices,
+      consumption,
+      staff,
+      leaderboard,
+      sensorLogs,
+      loading,
+      authError,
+      currentDs,
+      currentHhmm,
+      latestDateWithLogs,
+      availableDates,
+    }),
+    [zones, devices, consumption, staff, leaderboard, sensorLogs, loading, authError, currentDs, currentHhmm, latestDateWithLogs, availableDates]
+  );
 
   return (
     <FirebaseDataContext.Provider value={val}>

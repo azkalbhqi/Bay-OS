@@ -1,4 +1,4 @@
-@import "tailwindcss" source(none);
+@import "tailwindcss";
 @source "../src";
 @import "tw-animate-css";
 
@@ -39,7 +39,6 @@
 
 :root {
   --radius: 0.75rem;
-  /* Deep navy canvas so teal + white pop like the reference */
   --background: oklch(0.16 0.02 220);
   --foreground: oklch(0.985 0.005 200);
   --card: oklch(0.21 0.025 220);
@@ -47,7 +46,7 @@
   --popover: oklch(0.21 0.025 220);
   --popover-foreground: oklch(0.985 0.005 200);
 
-  --primary: oklch(0.78 0.14 195);          /* teal */
+  --primary: oklch(0.78 0.14 195);
   --primary-foreground: oklch(0.16 0.02 220);
   --secondary: oklch(0.27 0.03 220);
   --secondary-foreground: oklch(0.985 0.005 200);
@@ -62,6 +61,7 @@
   --ring: oklch(0.78 0.14 195);
 
   --teal: oklch(0.78 0.14 195);
+  --teal-color: oklch(0.78 0.14 195);
   --teal-glow: oklch(0.88 0.14 190);
   --warning: oklch(0.78 0.14 75);
   --success: oklch(0.72 0.15 155);
@@ -72,8 +72,16 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html, body { background-color: var(--color-background); color: var(--color-foreground); }
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
   body {
     background-image:
       radial-gradient(1200px 600px at 20% -10%, oklch(0.78 0.14 195 / 0.10), transparent 60%),
@@ -84,11 +92,10 @@
   }
 }
 
-/* Grid floor plane */
 @utility grid-floor {
   background-image:
-    linear-gradient(to right, oklch(0.78 0.14 195 / 0.15) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.78 0.14 195 / 0.15) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.78 0.14 195 / 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.78 0.14 195 / 0.12) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -100,24 +107,286 @@
   backdrop-filter: blur(8px);
 }
 
-@utility text-teal { color: var(--teal); }
-@utility bg-teal { background-color: var(--teal); }
-@utility text-glow { text-shadow: 0 0 24px oklch(0.78 0.14 195 / 0.6); }
+@utility text-teal {
+  color: var(--teal);
+}
 
-/* 3D building */
+@utility bg-teal {
+  background-color: var(--teal);
+}
+
+@utility text-glow {
+  text-shadow: 0 0 24px oklch(0.78 0.14 195 / 0.6);
+}
+
+@utility text-warning {
+  color: var(--warning);
+}
+
+@utility text-success {
+  color: var(--success);
+}
+
+@utility bg-warning {
+  background-color: var(--warning);
+}
+
+@utility bg-success {
+  background-color: var(--success);
+}
+
+/* ─── PARTICLES ──────────────────────────────────────────────────────────── */
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+  animation: drift 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+@keyframes drift {
+
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 1;
+  }
+}
+
+/* ─── PULSE DOT ──────────────────────────────────────────────────────────── */
+@keyframes pulse-dot {
+
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   3D CAMPUS SCENE — 3-building isometric layout
+   All geometry is pure CSS divs. No Three.js/Babylon/GLTF needed.
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Scene container ─────────────────────────────────────────────────────── */
+.campus-scene {
+  perspective: 2400px;
+  perspective-origin: 50% 35%;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+/* ── Row of 3 buildings side by side ─────────────────────────────────────── */
+.campus-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0px;
+  /* gap handled by X offset in 3D space */
+  transform-style: preserve-3d;
+  animation: campusSpin 60s linear infinite;
+}
+
+.campus-row.paused {
+  animation-play-state: paused;
+}
+
+@keyframes campusSpin {
+  from {
+    transform: rotateY(0deg);
+  }
+
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* ── Each individual building tower ─────────────────────────────────────── */
+.building-group {
+  transform-style: preserve-3d;
+  transform: rotateX(52deg) rotateZ(-30deg);
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease, opacity 0.35s ease;
+  cursor: pointer;
+  position: relative;
+  width: 140px;
+  margin: 0 24px;
+  flex-shrink: 0;
+  --building-accent: oklch(0.78 0.14 195);
+}
+
+/* Active building: lifted, glowing, slightly scaled */
+.building-group.active {
+  filter: drop-shadow(0 0 20px var(--building-accent)) drop-shadow(0 0 45px oklch(0.78 0.14 195 / 0.25));
+  transform: rotateX(52deg) rotateZ(-30deg) translateY(-18px) scale(1.06);
+}
+
+/* Inactive buildings: dimmed + desaturated */
+.building-group.inactive {
+  opacity: 0.40;
+  filter: saturate(0.25) brightness(0.7);
+}
+
+.building-group.inactive:hover {
+  opacity: 0.65;
+  filter: saturate(0.5);
+}
+
+/* ── Ground glow behind each tower ───────────────────────────────────────── */
+.building-ground-glow {
+  position: absolute;
+  bottom: -20px;
+  left: -30px;
+  right: -30px;
+  height: 40px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(8px);
+}
+
+/* ── Stack container for floor slabs ─────────────────────────────────────── */
+.building-stack {
+  position: relative;
+  width: 140px;
+  transform-style: preserve-3d;
+}
+
+/* ── Individual floor slot wrapper ──────────────────────────────────────────*/
+.floor-slot {
+  height: 72px;
+  /* slab visual height */
+  cursor: pointer;
+  transform-style: preserve-3d;
+  z-index: 1;
+}
+
+/* ── The 3D floor slab itself ────────────────────────────────────────────── */
+.floor-slab-3d {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  border: 1px solid oklch(0.5 0.05 215 / 0.4);
+  background: linear-gradient(135deg,
+      color-mix(in oklch, var(--floor-color), transparent 80%),
+      color-mix(in oklch, var(--floor-color), transparent 92%));
+  box-shadow:
+    0 0 20px -4px color-mix(in oklch, var(--floor-color), transparent 60%),
+    inset 0 1px 0 oklch(1 0 0 / 0.08),
+    0 2px 8px oklch(0.05 0.02 220 / 0.6);
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.2s ease;
+  transform-style: preserve-3d;
+}
+
+/* Active floor in active building — full glow + pulsing border */
+.floor-slab-3d.active {
+  background: linear-gradient(135deg,
+      color-mix(in oklch, var(--floor-color), transparent 30%),
+      color-mix(in oklch, var(--floor-color), transparent 50%));
+  border-color: var(--floor-color);
+  box-shadow:
+    0 0 40px -4px var(--floor-color),
+    0 0 80px -12px color-mix(in oklch, var(--floor-color), transparent 50%),
+    inset 0 1px 0 oklch(1 0 0 / 0.15),
+    0 4px 12px oklch(0.05 0.02 220 / 0.8);
+  animation: slabPulse 3s ease-in-out infinite;
+}
+
+@keyframes slabPulse {
+
+  0%,
+  100% {
+    box-shadow: 0 0 40px -4px var(--floor-color), 0 0 80px -12px color-mix(in oklch, var(--floor-color), transparent 50%), inset 0 1px 0 oklch(1 0 0 / 0.15);
+  }
+
+  50% {
+    box-shadow: 0 0 60px -2px var(--floor-color), 0 0 100px -8px color-mix(in oklch, var(--floor-color), transparent 40%), inset 0 1px 0 oklch(1 0 0 / 0.2);
+  }
+}
+
+/* Hovered floor */
+.floor-slab-3d.hovered {
+  background: linear-gradient(135deg,
+      color-mix(in oklch, var(--floor-color), transparent 55%),
+      color-mix(in oklch, var(--floor-color), transparent 70%));
+  border-color: color-mix(in oklch, var(--floor-color), transparent 20%);
+  transform: translateZ(4px);
+}
+
+/* ── Floor edge wire (thin line at top of each slab) ────────────────────── */
+.floor-edge-3d {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: oklch(1 0 0 / 0.08);
+  pointer-events: none;
+}
+
+/* ── Building label below each tower ─────────────────────────────────────── */
+.building-label {
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%) rotateX(-52deg) rotateZ(30deg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  transition: color 0.35s ease;
+}
+
+/* ── Old single-building scene (kept for compatibility) ──────────────────── */
 .scene {
   perspective: 1600px;
   perspective-origin: 50% 40%;
 }
+
 .building {
   transform-style: preserve-3d;
   transform: rotateX(58deg) rotateZ(-32deg);
   animation: buildingSpin 30s linear infinite;
 }
+
 @keyframes buildingSpin {
-  from { transform: rotateX(58deg) rotateZ(-32deg); }
-  to   { transform: rotateX(58deg) rotateZ(328deg); }
+  from {
+    transform: rotateX(58deg) rotateZ(-32deg);
+  }
+
+  to {
+    transform: rotateX(58deg) rotateZ(328deg);
+  }
 }
+
 .floor-slab {
   position: absolute;
   inset: 0;
@@ -126,33 +395,16 @@
   background: linear-gradient(135deg, oklch(0.78 0.14 195 / 0.10), oklch(0.9 0.13 190 / 0.05));
   box-shadow: 0 0 40px oklch(0.78 0.14 195 / 0.15), inset 0 0 30px oklch(0.78 0.14 195 / 0.08);
 }
+
 .floor-slab.active {
   background: linear-gradient(135deg, oklch(0.85 0.16 190 / 0.55), oklch(0.9 0.14 185 / 0.35));
   border-color: oklch(0.95 0.14 185 / 0.9);
   box-shadow: 0 0 60px oklch(0.85 0.16 190 / 0.7), inset 0 0 40px oklch(0.9 0.14 185 / 0.35);
 }
+
 .floor-edge {
   position: absolute;
   inset: 0;
   border: 1px solid oklch(0.78 0.14 195 / 0.35);
   border-radius: 4px;
 }
-
-.particle {
-  position: absolute;
-  width: 4px; height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 6px currentColor;
-  animation: drift 6s ease-in-out infinite;
-}
-@keyframes drift {
-  0%, 100% { transform: translate(0,0); opacity: 0.7; }
-  50% { transform: translate(var(--dx), var(--dy)); opacity: 1; }
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.4); }
-}
-.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
