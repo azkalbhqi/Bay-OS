@@ -1,19 +1,20 @@
 # BayOS Dashboard — Building Operating System UI/UX Design System Specification
-### Marina Bay Financial Centre (MBFC) — Campus Operations & Digital Twin Dashboard
+### Marina Bay Financial Centre (MBFC) — RQAM Property Operations & Digital Twin Dashboard
 
 > **Document Type**: UI/UX Design System Specification & Component Architecture Guidelines  
 > **Application Target**: `bayos-dashboard` (Building Operations & Digital Twin Dashboard)  
-> **Design Philosophy**: Enterprise Telemetry, 3D Isometric Digital Twin, Light-Mode OKLCH Aesthetic  
+> **Property Target**: Marina Bay Financial Centre (MBFC Singapore), Managed by Raffles Quay Asset Management (RQAM) / CDL  
+> **Design Philosophy**: Enterprise Telemetry, 3D Isometric Commercial Twin, Light-Mode OKLCH Aesthetic  
 > **Target Screen Sizes**: 1280px – 1920px+ High-Resolution Desktop Viewports  
-> **Date**: July 2026 — Version 2.0  
+> **Date**: July 2026 — Version 2.1  
 
 ---
 
 ## Executive Summary
 
-The **BayOS Dashboard** (`bayos-dashboard`) is an enterprise-grade **Building Operating System (BOS)** and **Digital Twin Command Center** designed for campus facility managers, sustainability directors, and executive operators at Marina Bay Financial Centre (MBFC).
+The **BayOS Dashboard** (`bayos-dashboard`) is an enterprise-grade **Building Operating System (BOS)** and **Digital Twin Command Center** designed for property managers, sustainability directors, and executive operators at **Marina Bay Financial Centre (MBFC Singapore)** under Raffles Quay Asset Management (RQAM).
 
-Unlike individual occupant companion apps, `bayos-dashboard` consolidates high-frequency IoT telemetry from **3 commercial towers**, **10 tenant companies**, and **14 floor zones**. It fuses real-time occupancy counts, HVAC thermal load, lighting power draw, and air quality telemetry into an interactive, high-density WebGL digital twin and comprehensive workforce analytics suite.
+Unlike individual occupant companion apps, `bayos-dashboard` consolidates high-frequency IoT telemetry from **3 prime commercial towers (Towers 1, 2 & 3)**, **10 tenant companies**, and **14 floor zones**. It fuses real-time occupancy counts, HVAC thermal load, lighting power draw, and air quality telemetry into an interactive, high-density WebGL digital twin and comprehensive workforce analytics suite.
 
 ---
 
@@ -23,7 +24,7 @@ Unlike individual occupant companion apps, `bayos-dashboard` consolidates high-f
 2. [Color System & Design Tokens (Light Mode OKLCH)](#2-color-system--design-tokens-light-mode-oklch)
 3. [Typography & Hierarchy](#3-typography--hierarchy)
 4. [Dashboard Layout Architecture](#4-dashboard-layout-architecture)
-5. [Special Deep-Dive: 3D Campus Visualization (`CampusViz.tsx`)](#5-special-deep-dive-3d-campus-visualization-campusviztsx)
+5. [Special Deep-Dive: 3D Commercial Digital Twin (`CampusViz.tsx`)](#5-special-deep-dive-3d-commercial-digital-twin-campusviztsx)
    - [5.1 Three.js WebGL Scene Architecture](#51-threejs-webgl-scene-architecture)
    - [5.2 3-Tower Geometry & Plate Specs](#52-3-tower-geometry--plate-specs)
    - [5.3 Crystalline Floor Slab Extrusions & Interactive States](#53-crystalline-floor-slab-extrusions--interactive-states)
@@ -44,13 +45,13 @@ Unlike individual occupant companion apps, `bayos-dashboard` consolidates high-f
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ Top Navigation Bar (Logo, Campus Live Pill, Date/Sim Selector, Route Tabs)            │
+│ Top Navigation Bar (Logo, MBFC Complex Live Pill, Date/Sim Selector, Route Tabs)      │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │ Hero Title Banner: "Building OS that reacts to every company, on every floor"          │
 ├───────────────────────┬────────────────────────────────────────┬───────────────────────┤
 │ Left Column (3 cols)  │ Center Column (6 cols)                 │ Right Column (3 cols) │
-│ - Campus KPI Card     │                                        │ - Company Telemetry   │
-│ - Building Selector   │  3D Isometric Campus Visualizer        │ - Utility Panel       │
+│ - Building KPI Card   │                                        │ - Company Telemetry   │
+│ - Building Selector   │  3D Isometric Towers Digital Twin      │ - Utility Panel       │
 │ - Floor Navigator     │  (`CampusViz.tsx` WebGL Canvas)         │ - Autonomous Actions  │
 │                       │                                        │                       │
 ├───────────────────────┴────────────────────────────────────────┴───────────────────────┤
@@ -62,7 +63,7 @@ Unlike individual occupant companion apps, `bayos-dashboard` consolidates high-f
 
 1. **Information Density with Zero Clutter**: Present thousands of live data points (temperature, humidity, CO₂, power draw, occupant counts) using crisp typography, color-coded badges, and micro-cards.
 2. **Glassmorphic Daylight Aesthetic**: Translucent frosted card containers (`backdrop-filter: blur(12px)`), crisp light slate background (`oklch(0.98 0.005 220)`), subtle border outlines, and neon OKLCH status accents.
-3. **Instant Spatial Context**: Facility operators immediately locate issues in 3D space via the interactive 3-tower campus model (`CampusViz.tsx`) before zooming into specific floors or device nodes.
+3. **Instant Spatial Context**: Property operators immediately locate issues in 3D space via the interactive 3-tower MBFC model (`CampusViz.tsx`) before zooming into specific floors or device nodes.
 
 ---
 
@@ -135,9 +136,9 @@ main {
 
 ---
 
-## 5. Special Deep-Dive: 3D Campus Visualization (`CampusViz.tsx`)
+## 5. Special Deep-Dive: 3D Commercial Digital Twin (`CampusViz.tsx`)
 
-The central highlight of `bayos-dashboard` is [`CampusViz.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/campus/CampusViz.tsx), a high-performance **Three.js WebGL scene** that renders an isometric digital twin of the Marina Bay Financial Centre campus.
+The central highlight of `bayos-dashboard` is [`CampusViz.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/campus/CampusViz.tsx), a high-performance **Three.js WebGL scene** that renders an isometric digital twin of the Marina Bay Financial Centre (MBFC Towers 1, 2, and 3).
 
 ```
                   ┌────────────────────────┐
@@ -225,7 +226,7 @@ towerTops.forEach((tt, i) => {
 Using `translate(-50%, -100%)` anchors the **bottom-center** of the label card directly onto the top roof point of each tower regardless of window resizing or orbit rotation.
 
 ### 5.5 Daylight Lighting, Marina Bay Water & Podium Geometry
-- **Podium Base**: 66m x 3.2m x 40m light slate block (`0xe2e8f0`) representing the basement retail mall.
+- **Podium Base**: 66m x 3.2m x 40m light slate block (`0xe2e8f0`) representing the MBFC retail subterranean linkway and podium.
 - **Marina Bay Water Mesh**: 240m x 120m turquoise cyan plane (`0x0284c7`) with subtle emissive shimmer (`0x0ea5e9`).
 - **Ground Grid**: 220m x 55m slate grid helper (`0x94a3b8`) providing spatial depth.
 
@@ -233,7 +234,7 @@ Using `translate(-50%, -100%)` anchors the **bottom-center** of the label card d
 
 ## 6. Special Deep-Dive: Workforce & Seating Analytics (`workforce.tsx`)
 
-The [`workforce.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/routes/workforce.tsx) page provides enterprise tenant management, seat allocation, headcount density, and company energy leaderboard analytics across all campus buildings.
+The [`workforce.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/routes/workforce.tsx) page provides enterprise tenant management, seat allocation, headcount density, and company energy leaderboard analytics across all MBFC towers.
 
 ### 6.1 Department Color Taxonomy Matrix
 
@@ -254,7 +255,7 @@ The [`workforce.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/
 ### 6.2 Occupancy & Capacity Metrics
 - **On-Site Count vs. Capacity Gauge**: Displays current present occupants against desk capacity (e.g. `142 / 180 On-Site`).
 - **Presence Ratio**: Visualized via progress bar and monospaced percentage readout.
-- **Building Filter Tabs**: Filter analytics globally or per tower (`Building A`, `Building B`, `Building C`).
+- **Building Filter Tabs**: Filter analytics globally or per tower (`Tower 1`, `Tower 2`, `Tower 3`).
 
 ### 6.3 Per-Company Energy & Leaderboard Analytics
 - **Company Energy Consumption**: Calculates real-time kWh draw per tenant based on active staff desks and HVAC allocations.
@@ -275,7 +276,7 @@ The [`workforce.tsx`](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/
 
 All dashboard panels use standard modular components:
 
-1. [CampusKpiCard.tsx](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/panels/CampusKpiCard.tsx): Displays total campus occupants, daily kWh energy consumed, and baseline comparison stats.
+1. [BuildingKpiCard.tsx](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/panels/BuildingKpiCard.tsx): Displays total MBFC building occupants, daily kWh energy consumed, and baseline comparison stats.
 2. [BuildingSelector.tsx](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/panels/BuildingSelector.tsx): Tower selection pills for switching active building focus between Tower 1, Tower 2, and Tower 3.
 3. [FloorNavigator.tsx](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/panels/FloorNavigator.tsx): Per-floor list displaying floor status (`Optimal`, `Warning`), temperature, occupant count, and tenant company label.
 4. [CompanyPanel.tsx](file:///d:/KERJA%20BRODI/CDL%20BAYBAY/DEV/bayos-dashboard/src/components/panels/CompanyPanel.tsx): Active floor tenant profile, zone telemetry summary, and HVAC setback indicators.

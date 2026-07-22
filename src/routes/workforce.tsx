@@ -6,9 +6,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   LineChart, Line,
 } from "recharts";
-import { Users, Zap, Activity, TrendingUp, Radio, Search, Building2, ChevronRight } from "lucide-react";
+import { TrendingUp, Radio, Search, Building2, ChevronRight, Zap, Activity, Users } from "lucide-react";
 import { BUILDINGS, BuildingConfig, FloorConfig } from "../data/buildings";
 import { Navbar } from "../components/shared/Navbar";
+import { Sidebar } from "../components/shared/Sidebar";
 
 export const Route = createFileRoute("/workforce")({
   head: () => ({
@@ -324,23 +325,25 @@ function WorkforcePage() {
   }
 
   return (
-    <div className="min-h-screen font-sans text-foreground bg-background">
+    <div className="min-h-screen flex font-sans text-foreground bg-background overflow-hidden">
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet"
       />
+      <Sidebar activeTab="workforce" />
 
-      <Navbar
-        currentHhmm={currentHhmm}
-        isLive={effectiveDs === currentDs}
-        effectiveDs={effectiveDs}
-        availableDates={availableDates}
-        setSelectedDate={setSelectedDate}
-      />
+      <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
+        <Navbar
+          currentHhmm={currentHhmm}
+          isLive={effectiveDs === currentDs}
+          effectiveDs={effectiveDs}
+          availableDates={availableDates}
+          setSelectedDate={setSelectedDate}
+        />
 
-      <main className="mx-auto max-w-[1600px] px-6 py-8">
-        {/* Main Tab Switcher */}
+        <main className="flex-1 overflow-y-auto mx-auto w-full max-w-[1600px] px-6 py-8">
+          {/* Main Tab Switcher */}
         <div className="flex items-center justify-between border-b border-border/60 pb-4 mb-6">
           <div className="flex gap-2">
             <button
@@ -810,6 +813,7 @@ function WorkforcePage() {
           </div>
         </div>
       </main>
+      </div>
     </div>
   );
 }

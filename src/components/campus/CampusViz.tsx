@@ -438,7 +438,7 @@ export function CampusViz({
       <div className="flex items-start justify-between z-10 pointer-events-none">
         <div>
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            BayOS · CDL Buildings · Marina Bay
+            BayOS · MBFC RQAM Towers · Marina Bay
           </div>
           <div className="mt-1 font-display text-lg font-semibold">3-Tower Digital Twin</div>
         </div>
