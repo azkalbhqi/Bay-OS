@@ -1,7 +1,24 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Radio } from "lucide-react";
+import { Radio, Calendar as CalendarIcon, ChevronDown } from "lucide-react";
 import { BUILDINGS } from "../../data/buildings";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+
+const parseDs = (ds: string) => {
+  if (!ds) return new Date();
+  const [yyyy, mm, dd] = ds.split("-").map(Number);
+  return new Date(yyyy, mm - 1, dd);
+};
+
+const formatToDs = (date: Date | undefined) => {
+  if (!date) return "";
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
 
 interface NavbarProps {
   currentHhmm: string;
@@ -22,6 +39,8 @@ export function Navbar({
   activeBuilding,
   setActiveBuilding,
 }: NavbarProps) {
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 backdrop-blur bg-background/60 border-b border-border/60">
       <div className="mx-auto max-w-[1600px] px-6 h-14 flex items-center justify-between">
@@ -80,17 +99,32 @@ export function Navbar({
           <span className="h-4 w-px bg-border/60 hidden md:block" />
 
           <div className="flex items-center gap-3">
-            <select
-              value={effectiveDs}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-background/80 border border-border/60 rounded px-2.5 py-1 text-xs font-mono text-teal focus:outline-none"
-            >
-              {availableDates.map((d) => (
-                <option key={d} value={d} className="bg-popover text-foreground">
-                  {d}
-                </option>
-              ))}
-            </select>
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="h-8 bg-background/80 border border-border/60 hover:bg-accent/50 hover:text-teal rounded px-2.5 py-1 text-xs font-mono text-teal focus:outline-none flex items-center gap-2 cursor-pointer shadow-none"
+                >
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  <span>{effectiveDs}</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 border border-border/60 bg-background/95 backdrop-blur-md" align="end">
+                <Calendar
+                  mode="single"
+                  selected={parseDs(effectiveDs)}
+                  onSelect={(date) => {
+                    if (date) {
+                      setSelectedDate(formatToDs(date));
+                      setCalendarOpen(false);
+                    }
+                  }}
+                  disabled={(date) => !availableDates.includes(formatToDs(date))}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
             <div className={`hidden sm:flex items-center gap-2 text-xs font-mono ${isLive ? "text-teal" : "text-amber-500"}`}>
               <Radio className="h-3.5 w-3.5 pulse-dot" /> {isLive ? "LIVE" : "SIM"} · Realtime
             </div>
