@@ -20,13 +20,13 @@ const TOWERS_CONFIG = [
 
 
 const C = {
-  teal: "#2dd4bf",
-  orange: "#ff8c1a",
-  glass: 0xa9c8ee,
-  edge: 0x7ea4d0,
-  edgeHot: 0xffc07a,
-  lit: 0x9fe8dd,
-  text: "#e6edf5",
+  teal: "#0d9488",
+  orange: "#ea580c",
+  glass: 0x38bdf8,
+  edge: 0x0284c7,
+  edgeHot: "#ea580c",
+  lit: 0x14b8a6,
+  text: "#0f172a",
 };
 
 // Extrude shape builders
@@ -66,8 +66,7 @@ export function CampusViz({
   const activeFloor = useBayOSStore((state) => state.activeFloor);
   const hovered = useBayOSStore((state) => state.hovered);
   const setHovered = useBayOSStore((state) => state.setHovered);
-  const rotating = useBayOSStore((state) => state.activeBuilding !== "" /* state trigger helper or default state */);
-  // We keep track of rotating locally or from local React state
+  const rotating = useBayOSStore((state) => state.activeBuilding !== "");
   const [localRotating, setLocalRotating] = useState(true);
 
   // Synchronized refs for render loop
@@ -82,7 +81,6 @@ export function CampusViz({
   buildingsRef.current = buildings;
 
   useEffect(() => {
-    // Imperative subscription to prevent react re-renders from reloading Three.js scene
     const unsubStore = useBayOSStore.subscribe((state) => {
       selRef.current = { building: state.activeBuilding, floor: state.activeFloor };
       hovRef.current = state.hovered;
@@ -102,65 +100,65 @@ export function CampusViz({
     renderer.domElement.style.touchAction = "none";
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x070b11, 90, 210);
+    scene.fog = new THREE.Fog(0xf8fafc, 90, 220);
 
     const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 1000);
 
     const world = new THREE.Group();
     scene.add(world);
 
-    // Lights
-    scene.add(new THREE.AmbientLight(0x51617a, 0.85));
-    scene.add(new THREE.HemisphereLight(0xcfe0f5, 0x0e1420, 0.7));
-    const key = new THREE.DirectionalLight(0xdcebff, 1.2);
+    // Bright Daylight Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 1.25));
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0xe2e8f0, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.5);
     key.position.set(30, 60, 24);
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x2dd4bf, 0.5);
+    const rim = new THREE.DirectionalLight(0x0d9488, 0.6);
     rim.position.set(-40, 20, -30);
     scene.add(rim);
 
-    const glow = new THREE.PointLight(0xff8c1a, 0, 40, 2);
+    const glow = new THREE.PointLight(0xea580c, 0, 40, 2);
     world.add(glow);
 
-    // Ground + Bay water decoration
+    // Ground + Bay water decoration (Crisp Light Slate Ground)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(600, 600),
-      new THREE.MeshStandardMaterial({ color: 0x0a1018, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.05;
     world.add(ground);
 
-    const grid = new THREE.GridHelper(220, 55, 0x1b2a3d, 0x111a27);
+    const grid = new THREE.GridHelper(220, 55, 0x94a3b8, 0xcbd5e1);
     grid.material.transparent = true;
-    grid.material.opacity = 0.4;
+    grid.material.opacity = 0.55;
     world.add(grid);
 
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(240, 120),
       new THREE.MeshStandardMaterial({
-        color: 0x0c2a33,
-        emissive: 0x0a3b44,
-        emissiveIntensity: 0.35,
-        roughness: 0.25,
-        metalness: 0.6,
+        color: 0x0284c7,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.25,
+        roughness: 0.2,
+        metalness: 0.4,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.85,
       })
     );
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, 0.01, 46);
     world.add(water);
 
-    // Podium (Marina Bay Link Mall basement)
+    // Podium (Marina Bay Link Mall basement - Light Slate)
     const podium = new THREE.Mesh(
       new THREE.BoxGeometry(66, 3.2, 40),
       new THREE.MeshStandardMaterial({
-        color: 0x16202e,
-        roughness: 0.8,
-        emissive: 0x0e161f,
-        emissiveIntensity: 0.4,
+        color: 0xe2e8f0,
+        roughness: 0.6,
+        emissive: 0xf1f5f9,
+        emissiveIntensity: 0.3,
       })
     );
     podium.position.set(-1, 1.6, 0);
@@ -168,11 +166,11 @@ export function CampusViz({
     podium.add(
       new THREE.LineSegments(
         new THREE.EdgesGeometry(podium.geometry),
-        new THREE.LineBasicMaterial({ color: 0x2a3b52 })
+        new THREE.LineBasicMaterial({ color: 0x94a3b8 })
       )
     );
 
-    // Build programmatic tower meshes
+    // Build programmatic tower meshes with bright crystalline glass
     const floorMeshes: THREE.Mesh[] = [];
     const towerTops: { id: string; mesh: THREE.Mesh; cfg: typeof TOWERS_CONFIG[0] }[] = [];
     const baseColor = new THREE.Color(C.glass);
@@ -181,7 +179,7 @@ export function CampusViz({
       const shape = makePlate(cfg);
       const depth = FLOOR_H * 0.8;
       const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, steps: 1 });
-      geo.rotateX(-Math.PI / 2); // Base at y=0
+      geo.rotateX(-Math.PI / 2);
       const edgeGeo = new THREE.EdgesGeometry(geo);
 
       const [px, pz] = cfg.pos;
@@ -191,17 +189,16 @@ export function CampusViz({
         const mat = new THREE.MeshStandardMaterial({
           color: baseColor,
           transparent: true,
-          opacity: 0.16,
-          roughness: 0.15,
-          metalness: 0.35,
+          opacity: 0.28,
+          roughness: 0.1,
+          metalness: 0.2,
           emissive: baseColor,
-          emissiveIntensity: 0.14,
+          emissiveIntensity: 0.2,
           depthWrite: false,
         });
         const slab = new THREE.Mesh(geo, mat);
-        slab.position.set(px, 3.2 + i * FLOOR_H, pz); // Set top of podium
+        slab.position.set(px, 3.2 + i * FLOOR_H, pz);
 
-        // Chamfered crystalline top crowns
         if (i >= crownStart) {
           const t = (i - crownStart) / 6;
           const sc = 1 - 0.5 * t;
@@ -212,11 +209,10 @@ export function CampusViz({
 
         const edges = new THREE.LineSegments(
           edgeGeo,
-          new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.5 })
+          new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.65 })
         );
         slab.add(edges);
 
-        // Deterministic lit aesthetic mapping
         slab.userData = {
           buildingId: cfg.id,
           floorId: i + 1,
@@ -405,14 +401,14 @@ export function CampusViz({
         const div = labelRefs.current[i];
         if (!div) return;
         const v = tt.mesh.getWorldPosition(new THREE.Vector3());
-        v.y += 3.5;
+        v.y += 2.0;
         v.project(camera);
         if (v.z > 1) {
           div.style.opacity = "0";
           return;
         }
         div.style.opacity = "0.95";
-        div.style.transform = `translate(-50%,-50%) translate(${(v.x * 0.5 + 0.5) * W}px,${
+        div.style.transform = `translate(-50%, -100%) translate(${(v.x * 0.5 + 0.5) * W}px, ${
           (-v.y * 0.5 + 0.5) * H
         }px)`;
       });
@@ -459,18 +455,20 @@ export function CampusViz({
         <div
           key={t.id}
           ref={(el) => { labelRefs.current[i] = el; }}
+          className="absolute top-0 left-0 pointer-events-none z-10"
           style={{ opacity: 0 }}
         >
           <div
-            className="w-fit max-w-[82px] px-1.5 py-0.5 rounded-md border text-[9px] leading-none text-center backdrop-blur shadow-lg"
+            className="w-fit max-w-[90px] px-2 py-1 rounded-lg border text-[10px] leading-tight text-center backdrop-blur shadow-md font-mono transition-all"
             style={{
-              background: "rgba(11,16,25,.8)",
-              borderColor: activeBuilding === t.id ? C.orange : "#243247",
+              background: "rgba(255,255,255,0.92)",
+              borderColor: activeBuilding === t.id ? C.orange : "rgba(148,163,184,0.4)",
               color: activeBuilding === t.id ? C.orange : C.text,
+              boxShadow: activeBuilding === t.id ? "0 4px 12px rgba(234,88,12,0.25)" : "0 4px 12px rgba(15,23,42,0.08)",
             }}
           >
-            <div className="font-semibold truncate">{t.name}</div>
-            <div className="mt-0.5 text-[8px] text-muted-foreground">{t.storeys} storeys</div>
+            <div className="font-bold truncate">{t.name}</div>
+            <div className="text-[9px] text-muted-foreground">{t.storeys} storeys</div>
           </div>
         </div>
       ))}
