@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from "
 import { db } from "../lib/firebase";
 import { ref, onValue } from "firebase/database";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
-import { ALL_ZONES, BUILDINGS } from "../data/buildings";
+import { ALL_ZONES } from "@/data/buildings";
 
 export interface FirebaseDataContextType {
   zones: any;
@@ -60,8 +60,32 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
       const staffRef = ref(db, "staff");
       const leaderboardRef = ref(db, "leaderboard");
 
+      const unsubSensorsMap = new Map<string, () => void>();
+
       const unsubZones = onValue(zonesRef, (snapshot) => {
-        setZones(snapshot.val());
+        const zonesVal = snapshot.val();
+        setZones(zonesVal);
+
+        if (zonesVal) {
+          Object.entries(zonesVal).forEach(([zoneId, z]: [string, any]) => {
+            if (!unsubSensorsMap.has(zoneId)) {
+              const meta = z?.meta || {};
+              const buildingId = meta.buildingId;
+              const floorKey = meta.floorKey;
+
+              if (buildingId && floorKey) {
+                const zoneLogRef = ref(db, `logs/sensors/${buildingId}/${floorKey}/${zoneId}`);
+                const unsub = onValue(zoneLogRef, (snap) => {
+                  setSensorLogs((prev: any) => ({
+                    ...prev,
+                    [zoneId]: snap.val(),
+                  }));
+                }, (err) => console.warn(`Sensors subscription failed for ${zoneId}:`, err.message));
+                unsubSensorsMap.set(zoneId, unsub);
+              }
+            }
+          });
+        }
       }, (err) => console.warn("Zones subscription failed:", err.message));
 
       const unsubDevices = onValue(devicesRef, (snapshot) => {
@@ -80,24 +104,6 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
         setLeaderboard(snapshot.val());
       }, (err) => console.warn("Leaderboard subscription failed:", err.message));
 
-      // New nested sensor log path: logs/sensors/{buildingId}/{floorKey}/{zoneId}
-      // Subscribe per building → floor → zone
-      const unsubSensors: (() => void)[] = [];
-      BUILDINGS.forEach((building) => {
-        building.floors.forEach((floor) => {
-          floor.zones.forEach((zoneId) => {
-            const zoneLogRef = ref(db, `logs/sensors/${building.id}/${floor.floorKey}/${zoneId}`);
-            const unsub = onValue(zoneLogRef, (snapshot) => {
-              setSensorLogs((prev: any) => ({
-                ...prev,
-                [zoneId]: snapshot.val(),
-              }));
-            }, (err) => console.warn(`Sensors subscription failed for ${zoneId}:`, err.message));
-            unsubSensors.push(unsub);
-          });
-        });
-      });
-
       dbCleanup = () => {
         console.log("[Firebase RTDB] Cleaning up database subscriptions...");
         unsubZones();
@@ -105,7 +111,7 @@ export function FirebaseDataProvider({ children }: { children: React.ReactNode }
         unsubConsumption();
         unsubStaff();
         unsubLeaderboard();
-        unsubSensors.forEach((unsub) => unsub());
+        unsubSensorsMap.forEach((unsub) => unsub());
       };
     });
 

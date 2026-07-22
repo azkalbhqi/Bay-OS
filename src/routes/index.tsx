@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, useEffect } from "react";
-import { BUILDINGS } from "../data/buildings";
+import { buildBuildingsFromZones, BUILDINGS } from "../data/buildings";
 import { useFirebaseData } from "../hooks/useFirebaseData";
 import { useBayOSStore } from "../store/useBayOSStore";
 import {
@@ -80,26 +80,9 @@ function Dashboard() {
     [latestDateWithLogs, currentDs]
   );
 
-  // Dynamic building status
+  // Dynamic building status built 100% live from Firebase database
   const dynamicBuildings = useMemo(() => {
-    return BUILDINGS.map((bldg) => ({
-      ...bldg,
-      floors: bldg.floors.map((floor) => {
-        let totalTemp = 0, totalOcc = 0, zoneCount = 0;
-        floor.zones.forEach((zoneId) => {
-          const zd = zones?.[zoneId];
-          if (zd) {
-            totalTemp += zd.liveSensors?.tempC ?? 22;
-            totalOcc += zd.liveSensors?.occupancy ?? 0;
-            zoneCount++;
-          }
-        });
-        const avgTemp = zoneCount > 0 ? +(totalTemp / zoneCount).toFixed(1) : floor.temp;
-        const status: "Optimal" | "Warning" | "Critical" =
-          avgTemp > 24.5 || avgTemp < 19.5 ? "Warning" : "Optimal";
-        return { ...floor, temp: avgTemp, occ: totalOcc, status };
-      }),
-    }));
+    return buildBuildingsFromZones(zones);
   }, [zones]);
 
   const activeBldg = useMemo(
@@ -292,10 +275,10 @@ function Dashboard() {
 
       {/* RIGHT SIDE MAIN VIEWPORT CONTAINER */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
-        
+
         {/* 2. TOP HEADER BAR */}
         <header className="h-16 border-b border-[#e2e8f0] bg-white px-8 flex items-center justify-between shrink-0">
-          
+
           {/* Top Search Input */}
           <div className="relative w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -340,7 +323,7 @@ function Dashboard() {
 
         {/* 3. MAIN DASHBOARD CONTENT AREA */}
         <div className="flex-1 overflow-y-auto p-8 bg-[#f8fafc] space-y-6">
-          
+
           {/* Dashboard Header Bar */}
           <div className="flex items-center justify-between">
             <div>
@@ -518,13 +501,12 @@ function Dashboard() {
                           <div className="text-[9px] font-mono text-slate-400 mt-0.5">{col.task} · {col.desk}</div>
                         </div>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
-                        col.status === "Completed" 
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${col.status === "Completed"
                           ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                           : col.status === "In Progress"
-                          ? "bg-teal-50 text-teal-700 border border-teal-200"
-                          : "bg-amber-50 text-amber-700 border border-amber-200"
-                      }`}>
+                            ? "bg-teal-50 text-teal-700 border border-teal-200"
+                            : "bg-amber-50 text-amber-700 border border-amber-200"
+                        }`}>
                         {col.status}
                       </span>
                     </div>
@@ -681,11 +663,10 @@ function Dashboard() {
                       <div className="text-slate-800 font-bold text-xs truncate">{e.title}</div>
                       <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">{e.meta}</div>
                     </div>
-                    <span className={`text-[10px] font-mono font-bold flex-shrink-0 ${
-                      e.saving === "Present" || e.saving === "Active" || e.saving === "Optimal"
+                    <span className={`text-[10px] font-mono font-bold flex-shrink-0 ${e.saving === "Present" || e.saving === "Active" || e.saving === "Optimal"
                         ? "text-[#0d9488]"
                         : "text-amber-600"
-                    }`}>
+                      }`}>
                       {e.saving}
                     </span>
                   </li>

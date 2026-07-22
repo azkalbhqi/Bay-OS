@@ -7,7 +7,7 @@ import {
   LineChart, Line,
 } from "recharts";
 import { TrendingUp, Radio, Search, Building2, ChevronRight, Zap, Activity, Users } from "lucide-react";
-import { BUILDINGS, BuildingConfig, FloorConfig } from "../data/buildings";
+import { buildBuildingsFromZones, BuildingConfig, FloorConfig } from "../data/buildings";
 import { Navbar } from "../components/shared/Navbar";
 import { Sidebar } from "../components/shared/Sidebar";
 
@@ -58,11 +58,13 @@ function WorkforcePage() {
     return selectedDate || latestDateWithLogs || currentDs;
   }, [selectedDate, latestDateWithLogs, currentDs]);
 
-  // 1. Process static metadata counts for filtering
+  const buildings = useMemo(() => buildBuildingsFromZones(zones), [zones]);
+
+  // 1. Process metadata counts for filtering
   const activeBldgConfig = useMemo(() => {
     if (activeTab === "all") return null;
-    return BUILDINGS.find((b) => b.id === activeTab) || null;
-  }, [activeTab]);
+    return buildings.find((b) => b.id === activeTab) || null;
+  }, [activeTab, buildings]);
 
   // 2. Computed analytics metrics depending on active tab ("all" or specific building)
   const processedData = useMemo(() => {
@@ -166,7 +168,7 @@ function WorkforcePage() {
 
       if (activeTab === "all") {
         // Mode 1: Group by Building total load
-        BUILDINGS.forEach((bldg) => {
+        buildings.forEach((bldg) => {
           let bldgPowerW = 0;
           bldg.floors.forEach((f) => {
             f.zones.forEach((zoneId) => {
@@ -185,7 +187,7 @@ function WorkforcePage() {
         });
       } else {
         // Mode 2: Group by Floor total load in this active building
-        const activeBldg = BUILDINGS.find((b) => b.id === activeTab);
+        const activeBldg = buildings.find((b) => b.id === activeTab);
         if (activeBldg) {
           activeBldg.floors.forEach((floor) => {
             let floorPowerW = 0;
@@ -236,7 +238,7 @@ function WorkforcePage() {
       efficiency: number; // kWh per occupant
     }[] = [];
 
-    BUILDINGS.forEach((bldg) => {
+    buildings.forEach((bldg) => {
       // Filter if viewing a specific building
       if (activeTab !== "all" && bldg.id !== activeTab) return;
 
@@ -278,7 +280,7 @@ function WorkforcePage() {
   const presenceDirectory = useMemo(() => {
     if (!staff) return [];
     const list = Object.entries(staff).map(([id, s]: [string, any]) => {
-      const bldg = BUILDINGS.find((b) => b.id === s.profile?.buildingId);
+      const bldg = buildings.find((b) => b.id === s.profile?.buildingId);
       const floor = bldg?.floors.find((f) => f.floorKey === s.profile?.floorKey);
       return {
         id,
@@ -357,7 +359,7 @@ function WorkforcePage() {
               <Building2 className="h-3.5 w-3.5" /> All Buildings
             </button>
             <span className="h-8 w-px bg-border/50 align-self-center mx-1" />
-            {BUILDINGS.map((b) => (
+            {buildings.map((b) => (
               <button
                 key={b.id}
                 onClick={() => setActiveTab(b.id as any)}
@@ -664,7 +666,7 @@ function WorkforcePage() {
                   <YAxis stroke="oklch(0.72 0.02 210)" fontSize={11} tickLine={false} axisLine={false} unit=" W" />
                   <Tooltip content={<DarkTip suffix=" W" />} />
                   {activeTab === "all"
-                    ? BUILDINGS.map((b) => (
+                    ? buildings.map((b) => (
                         <Line
                           key={b.id}
                           type="monotone"
@@ -689,7 +691,7 @@ function WorkforcePage() {
             </div>
             <div className="flex flex-wrap gap-4 mt-2 text-xs text-muted-foreground font-mono">
               {activeTab === "all"
-                ? BUILDINGS.map((b) => (
+                ? buildings.map((b) => (
                     <span key={b.id} className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full" style={{ background: b.accentColor }} />
                       {b.shortName}
